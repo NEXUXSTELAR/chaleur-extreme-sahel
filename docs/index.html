@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poste de contrôle chaleur · Sahel · 32 villes, heure par heure</title>
+<meta name="description" content="Rejouez la chaleur au Sahel heure par heure : à quelle heure le travail devient dangereux dans 32 villes, combien de nuits restent à 30 °C, et quel horaire de chantier fait perdre le moins d'heures. Données réelles, 1980-2026.">
+<meta name="author" content="Souleymane Diouf">
+<meta property="og:title" content="Poste de contrôle chaleur · Sahel">
+<meta property="og:description" content="32 villes, heure par heure : travail, nuits chaudes, horaires de chantier. Données ERA5-Land et stations NOAA.">
+<meta name="theme-color" content="#0d1320">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span><b>Poste de contrôle chaleur</b> <span class="sub">Sahel · 32 villes</span></span></div>
+  <nav class="tabs" role="tablist" aria-label="Modes">
+    <button role="tab" data-mode="jour" aria-selected="true">Journée type</button>
+    <button role="tab" data-mode="nuits" aria-selected="false">Nuits<span class="hs"> à 30 °C</span></button>
+    <button role="tab" data-mode="chantier" aria-selected="false">Simulateur<span class="hs"> de chantier</span></button>
+  </nav>
+  <button class="ghost" id="open-method" type="button">Méthode et données</button>
+</header>
+
+<section class="toolbar" aria-label="Réglages">
+  <div class="grp" data-show="jour">
+    <span class="lab">Mois</span>
+    <div class="months" id="months" role="radiogroup" aria-label="Mois"></div>
+  </div>
+  <div class="grp grow" data-show="jour">
+    <span class="lab">Heure</span>
+    <button class="play" id="play-h" type="button" aria-label="Rejouer la journée"><span aria-hidden="true">▶</span></button>
+    <input type="range" id="hour" min="0" max="23" value="14" aria-label="Heure de la journée">
+  </div>
+  <div class="grp grow" data-show="nuits">
+    <span class="lab">Année</span>
+    <button class="play" id="play-y" type="button" aria-label="Rejouer 1980-2025"><span aria-hidden="true">▶</span></button>
+    <input type="range" id="year" min="1980" max="2025" value="2025" aria-label="Année">
+  </div>
+  <div class="grp" data-show="jour chantier">
+    <span class="lab">Effort</span>
+    <div class="seg" id="effort" role="radiogroup" aria-label="Effort physique">
+      <button data-v="hothaps_200w" title="Travail léger, environ 200 W (travail de bureau debout, conduite)">Léger</button>
+      <button data-v="hothaps_300w" title="Travail modéré, environ 300 W (récolte, petit commerce ambulant)">Modéré</button>
+      <button data-v="hothaps_400w" title="Travail lourd, environ 400 W (chantier, labour) : hypothèse de l'étude">Lourd</button>
+    </div>
+  </div>
+  <div class="grp" data-show="jour chantier">
+    <div class="seg" id="expo" role="radiogroup" aria-label="Exposition">
+      <button data-v="sun" title="En plein soleil : hypothèse de l'étude">Soleil</button>
+      <button data-v="shade" title="À l'ombre">Ombre</button>
+    </div>
+  </div>
+</section>
+
+<main class="shell">
+  <aside class="list" aria-label="Classement des villes">
+    <div class="list-h"><span id="list-title"></span></div>
+    <ol id="rank"></ol>
+  </aside>
+
+  <section class="stage" aria-label="Carte">
+    <div id="map" class="map"></div>
+    <div class="readout" aria-live="polite"><div class="big" id="ro-big"></div><div class="small" id="ro-small"></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside class="inspector" id="inspector" aria-live="polite"></aside>
+</main>
+
+<footer class="status">
+  <span>Données : ERA5-Land horaire 2007-2026 (Copernicus), stations NOAA GSOD/ISD, GHSL · <span id="check"></span></span>
+  <span class="actions"><button class="link" id="dl" type="button">Télécharger la vue (CSV)</button><button class="link" id="share" type="button">Copier le lien</button><span id="share-ok" class="ok"></span></span>
+  <span class="sig">Souleymane Diouf · Projet de recherche indépendant · <a href="https://www.linkedin.com/in/julesdioufsouleymane" rel="noopener">LinkedIn</a></span>
+</footer>
+
+<dialog id="method" aria-labelledby="method-h">
+  <form method="dialog"><button class="close" aria-label="Fermer">×</button></form>
+  <h2 id="method-h">D'où viennent ces chiffres</h2>
+  <dl>
+    <dt>WBGT</dt><dd>Indice de stress thermique qui combine température, humidité, vent et soleil (en °C). Calculé chaque heure de 1980 à 2026 à partir de la réanalyse ERA5-Land, avec le modèle physique de Liljegren, vérifié contre le code de référence du laboratoire d'Argonne (écart de 5×10⁻⁷ °C).</dd>
+    <dt>Capacité perdue</dt><dd>Part du travail qu'un travailleur ne peut pas fournir à cause de la chaleur, selon la fonction de l'Organisation internationale du travail (Hothaps, Kjellstrom et al. 2018) pour un effort léger (200 W), modéré (300 W) ou lourd (400 W). L'étude retient l'effort lourd au soleil. D'autres fonctions publiées donnent des pertes jusqu'à deux fois plus fortes.</dd>
+    <dt>Journée type</dt><dd>Pour chaque ville, chaque mois et chaque heure, la distribution des 20 années 2007-2026 (10 quantiles). La perte affichée est la moyenne sur ces jours, pas un jour particulier.</dd>
+    <dt>Nuits à 30 °C</dt><dd>Nuits dont la température la plus basse reste à 30 °C ou plus. Comptées à la station météo quand elle existe ; sinon estimées avec ERA5-Land corrigé sur les stations proches (signalé « estimé »).</dd>
+    <dt>Vérification</dt><dd id="check-long"></dd>
+    <dt>Limites</dt><dd>Peu de stations, souvent à l'aéroport ; fonctions de perte publiées, non mesurées sur des chantiers sahéliens ; l'horaire « optimisé » est un calcul, pas une recommandation médicale.</dd>
+  </dl>
+  <p class="links">
+    <a href="data/m17_villes_annuel.csv" download>Données annuelles (CSV)</a>
+    <a href="data/hourly.json" download>Profils horaires (JSON)</a>
+    <a data-link="article" href="#">Article complet</a>
+    <a data-link="doi" href="#">Archive des données (DOI)</a>
+  </p>
+  <p class="fine">ERA5-Land : contient des informations modifiées du service Copernicus sur le changement climatique (2026). Stations NOAA NCEI (GSOD, ISD). Population GHSL (Commission européenne, JRC). Fond de carte Natural Earth. Appli © 2026 Souleymane Diouf, tous droits réservés ; données et résultats affichés sous licence CC BY 4.0. Souleymane Diouf · Projet de recherche indépendant.</p>
+</dialog>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Si vous utilisez ces résultats, merci de citer cette étude."
+title: "Chaleur extrême au Sahel : nuits à 30 °C et heures de travail perdues (1980-2026)"
+type: dataset
+authors:
+  - family-names: Diouf
+    given-names: Souleymane
+    email: souleymane.diouf.pro@gmail.com
+    website: "https://www.linkedin.com/in/julesdioufsouleymane"
+date-released: "2026-12-11"
+url: "https://nexuxstelar.github.io/chaleur-extreme-sahel/"
+license: CC-BY-4.0
+keywords: [chaleur extrême, nuits chaudes, WBGT, travail, Sahel, ERA5-Land]
