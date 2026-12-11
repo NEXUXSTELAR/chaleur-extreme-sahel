@@ -40,10 +40,8 @@
     const t = 1 / (1 + 0.3275911 * x);
     return s * (1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
   }
-  const lossFn = (key) => { const p = HR.erf[key].params; return (w) => 0.5 * (1 + erf((w - p.mean) / (p.sd * Math.SQRT2))); };
-  function buildLoss() {           // LOSS[site][m][h] = mean capacity loss (0-1) over the 2007-2026 days
-    const f = lossFn(st.effort);
-    for (const s of D.sites) LOSS[s.id] = HR.sites[s.id][st.expo].map((mm) => mm.map((qs) => qs.reduce((a, v) => a + f(v / 10), 0) / qs.length));
+  function buildLoss() {           // LOSS[site][m][h] = mean capacity loss (0-1) over every 2007-2026 day, computed by the study
+    for (const s of D.sites) LOSS[s.id] = HR.sites[s.id].loss[`${st.effort}_${st.expo}`].map((mm) => mm.map((v) => v / 1e4));
   }
   const monthLost = (id, sched) => LOSS[id].map((mm, m) => DAYS[m] * mm.reduce((a, v, h) => a + (sched[h] ? v : 0), 0));
   const yearLost = (id, sched) => monthLost(id, sched).reduce((a, v) => a + v, 0);
@@ -53,15 +51,15 @@
     const keep = per.map((v, h) => [v, h]).filter(([, h]) => h >= from && h < to).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, h]) => h);
     return Array.from({ length: 24 }, (_, h) => keep.includes(h));
   }
-  function selfCheck() {           // browser maths vs the study's own hour-by-hour computation (400 W, sun, 7-18 h)
-    const f = lossFn("hothaps_400w"); let worst = 0;
-    for (const c of HR.validation) {
-      const q = HR.sites[c.site].sun;
-      const lost = q.reduce((a, mm, m) => a + DAYS[m] * mm.reduce((b, qs, h) => b + (REF[h] ? qs.reduce((x, v) => x + f(v / 10), 0) / qs.length : 0), 0), 0);
-      worst = Math.max(worst, Math.abs(lost - c.ref_lost_hours) / c.ref_lost_hours);
+  function selfCheck() {           // sums made here vs the hours published in the article (400 W, sun, 7-18 h)
+    let worst = 0;
+    for (const s of D.sites) {
+      const lost = HR.sites[s.id].loss.hothaps_400w_sun.reduce((a, mm, m) => a + DAYS[m] * mm.reduce((b, v, h) => b + (REF[h] ? v / 1e4 : 0), 0), 0);
+      worst = Math.max(worst, Math.abs(lost - s.lost_mean) / s.lost_mean);
     }
-    $("#check").textContent = `calcul vérifié : écart ≤ ${fr(100 * worst, 1)} % avec l'étude`;
-    $("#check-long").textContent = `Les pertes recalculées ici, dans votre navigateur, à partir des profils horaires, retrouvent celles que l'étude calcule heure par heure à ${fr(100 * worst, 1)} % près au plus, sur les 32 villes (effort lourd, soleil, 7 h-18 h).`;
+    const w = fr(Math.ceil(1000 * worst) / 10, 1);
+    $("#check").textContent = `calcul vérifié : écart ≤ ${w} % avec l'étude`;
+    $("#check-long").textContent = `Les heures perdues additionnées ici, dans votre navigateur, retrouvent celles publiées par l'étude à ${w} % près au plus, sur les 32 villes (effort lourd, soleil, 7 h-18 h).`;
   }
 
   /* ---------- value shown for each city in the current mode ---------- */
@@ -485,7 +483,7 @@
   }
 
   /* ---------- boot ---------- */
-  Promise.all(["data/m17.json", "data/basemap.json", "data/hourly.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })))
+  Promise.all(["data/m17.json", "data/basemap.json", "data/hourly.json?v=2"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })))
     .then(([d, b, h]) => {
       D = d; B = b; HR = h; D.sites.forEach((s) => { S[s.id] = s; });
       readHash();
@@ -510,7 +508,7 @@
       buildLoss(); selfCheck(); syncControls();
       fetch("data/heat/meta.json").then((r) => (r.ok ? r.json() : null)).catch(() => null).then((hm) => {
         HM = hm;
-        if (HM) $("#check").textContent += ` · carte : écart médian ${fr(HM.validation.median_abs_err_pct, 0)} % aux villes`;
+        if (HM) $("#check").textContent += ` · fond de carte : écart médian ${fr(HM.validation.median_abs_err_pct, 0)} % aux villes sur le total janvier-juin`;
         drawMap(); setMode(st.mode);
       });
       const endPaint = () => { if (painting == null) return; painting = null; refresh(); };
