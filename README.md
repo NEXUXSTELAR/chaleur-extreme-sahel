@@ -39,3 +39,5 @@ Diouf, S. (2026). *Chaleur extrême au Sahel : nuits à 30 °C et heures de trav
 
 Souleymane Diouf · Projet de recherche indépendant
 souleymane.diouf.pro@gmail.com · [LinkedIn](https://www.linkedin.com/in/julesdioufsouleymane)
+
+Ce travail est un projet de recherche indépendant, réalisé à titre personnel, en dehors de tout temps de travail et de toute activité académique ou professionnelle, sans financement ni moyens d'un employeur ou d'un établissement. Il n'engage que son auteur.
